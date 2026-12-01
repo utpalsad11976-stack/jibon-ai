@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Jibon AI</title>
+  <link rel="stylesheet" href="style.css?v=2" />
+  <style>
+    .set-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(128, 128, 128, 0.15);
+      font-size: 14px;
+    }
+    .set-toggle-row:last-child { border-bottom: none; }
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #ccc;
+      transition: 0.25s;
+      border-radius: 24px;
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: 0.25s;
+      border-radius: 50%;
+    }
+    .switch input:checked + .slider { background-color: #2563eb; }
+    .switch input:checked + .slider:before { transform: translateX(20px); }
+
+    body.font-small .msg-bubble { font-size: 13px !important; }
+    body.font-medium .msg-bubble { font-size: 15px !important; }
+    body.font-large .msg-bubble { font-size: 18px !important; }
+
+    body.dark-mode {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --card: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #334155;
+      background: #0f172a !important;
+      color: #f1f5f9 !important;
+    }
+    body.dark-mode .app,
+    body.dark-mode .settings-page,
+    body.dark-mode .sidebar,
+    body.dark-mode .sheet {
+      background: #0f172a !important;
+      color: #f1f5f9 !important;
+    }
+    body.dark-mode .header,
+    body.dark-mode .settings-topbar,
+    body.dark-mode .set-card,
+    body.dark-mode .input-pill,
+    body.dark-mode .info-box {
+      background: #1e293b !important;
+      color: #f1f5f9 !important;
+      border-color: #334155 !important;
+    }
+    body.dark-mode .msg-row.ai .msg-bubble {
+      background: #1e293b !important;
+      color: #f1f5f9 !important;
+    }
+    body.dark-mode input,
+    body.dark-mode select,
+    body.dark-mode textarea {
+      background: #0f172a !important;
+      color: #f1f5f9 !important;
+      border-color: #334155 !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="auth-screen" id="authScreen">
+    <div class="auth-card">
+      <div class="auth-logo">✨</div>
+      <div class="lang-bar">
+        <button type="button" class="lang-btn active" id="lang-bn" onclick="setAppLanguage('bn')">বাংলা</button>
+        <button type="button" class="lang-btn" id="lang-en" onclick="setAppLanguage('en')">English</button>
+        <button type="button" class="lang-btn" id="lang-hi" onclick="setAppLanguage('hi')">हिन्दी</button>
+      </div>
+      <h1 class="auth-title" id="authTitle">লগইন করো</h1>
+      <p class="auth-sub" id="authSub">তোমার অ্যাকাউন্টে ঢুকে পুরোনো চ্যাট ও চরিত্রগুলো ফিরে পাও</p>
+      <div class="auth-error" id="authError"></div>
+
+      <div id="loginFormBox">
+        <div class="field"><label id="lblLoginPhone">মোবাইল নম্বর</label><input type="tel" id="loginPhone" placeholder="যেমন: 9830012345" oninput="clearAuthError()" /></div>
+        <div class="field"><label id="lblLoginPass">পাসওয়ার্ড</label><input type="password" id="loginPass" placeholder="তোমার পাসওয়ার্ড লেখো" oninput="clearAuthError()" /></div>
+        <button type="button" class="primary-btn auth-btn" id="btnDoLogin" onclick="handleLogin()">লগইন করো</button>
+        <div class="auth-switch"><span id="txtNoAccount">নতুন অ্যাকাউন্ট খুলতে চাও?</span><button type="button" class="link-btn" id="btnGoRegister" onclick="switchAuthMode('register')">রেজিস্টার করো</button></div>
+      </div>
+
+      <div id="registerFormBox" style="display:none;">
+        <div class="field"><label id="lblRegName">তোমার নাম</label><input type="text" id="regName" placeholder="তোমার পুরো নাম লেখো" oninput="clearAuthError()" /></div>
+        <div class="field"><label id="lblRegDob">জন্মতারিখ (Date of Birth)</label><input type="date" id="regDob" oninput="clearAuthError()" /></div>
+        <div class="field"><label id="lblRegPhone">মোবাইল নম্বর</label><input type="tel" id="regPhone" placeholder="তোমার মোবাইল নম্বর" oninput="clearAuthError()" /></div>
+        <div class="field"><label id="lblRegPass">পাসওয়ার্ড তৈরি করো</label><input type="password" id="regPass" placeholder="কমপক্ষে ৪ অক্ষরের পাসওয়ার্ড" oninput="clearAuthError()" /></div>
+        <button type="button" class="primary-btn auth-btn" id="btnDoRegister" onclick="handleRegister()">রেজিস্টার ও শুরু করো</button>
+        <div class="auth-switch"><span id="txtHaveAccount">আগে থেকেই অ্যাকাউন্ট আছে?</span><button type="button" class="link-btn" id="btnGoLogin" onclick="switchAuthMode('login')">লগইন করো</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="app" id="appRoot">
+    <header class="header">
+      <button type="button" class="icon-btn" onclick="toggleSidebar(true)">☰</button>
+      <div class="char-header" id="charHeader">
+        <div class="avatar-wrap mood-neutral" id="avatarBtn" onclick="handleAvatarTouch()"><span id="avatarEmoji">✨</span><div class="blush-cheeks"></div></div>
+        <div class="char-meta" onclick="openDiaryModal()">
+          <div class="char-name"><span id="headerName">Jibon AI</span><span class="rel-badge" id="headerRel" style="display:none;">অপরিচিত</span></div>
+          <div class="char-status" id="headerStatus">নতুন বাস্তব চরিত্র তৈরি করো</div>
+        </div>
+      </div>
+      <div class="header-actions"><button type="button" class="icon-btn" onclick="openNewCharModal()">✎</button><button type="button" class="icon-btn" onclick="openDiaryModal()">⋮</button></div>
+    </header>
+
+    <div class="floating-card" id="floatingCard">
+      <div class="floating-card-icon" id="floatingIcon">💬</div>
+      <div class="floating-card-body"><div class="floating-card-title" id="floatingTitle">আপডেট</div><div id="floatingText"></div></div>
+      <button type="button" class="floating-card-close" onclick="hideFloatingCard()">✕</button>
+    </div>
+
+    <main class="chat-area" id="chatArea"></main>
+    <div style="padding: 0 16px;"><div class="typing-row" id="typingRow"><div class="dots"><span></span><span></span><span></span></div><span id="typingText">টাইপ করছে...</span></div></div>
+    <div class="ended-banner" id="endedBanner"><div id="endedReason">এই চরিত্রটি নিজে থেকেই চ্যাট শেষ করে দিয়েছে।</div><button type="button" class="primary-btn" style="margin-top:9px; padding:8px 14px; font-size:13px;" onclick="openNewCharModal()">নতুন চরিত্র তৈরি করো</button></div>
+
+    <footer class="input-wrap">
+      <div class="input-pill">
+        <button type="button" class="plus-btn" id="plusBtn" onclick="openPlusModal()">+</button>
+        <textarea id="msgInput" rows="1" placeholder="কথা বলো..." oninput="autoGrow(this)"></textarea>
+        <button type="button" class="send-btn" id="sendBtn" onclick="sendUserMessage()">➤</button>
+      </div>
+    </footer>
+  </div>
+
+  <div class="overlay" id="sidebarOverlay" onclick="toggleSidebar(false)"></div>
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-top"><div class="brand-title">Jibon AI</div><button type="button" class="icon-btn" onclick="toggleSidebar(false)">✕</button></div>
+    <div class="side-nav">
+      <button type="button" class="side-item" onclick="toggleSidebar(false); openNewCharModal();"><span class="ico">✎</span><span id="navNewChar">নতুন চরিত্র তৈরি</span></button>
+      <button type="button" class="side-item" onclick="toggleSidebar(false); openWalletModal();"><span class="ico">👛</span><span><span id="navWallet">আমার ওয়ালেট</span> (<b id="sideWallet">₹15,000</b>)</span></button>
+      <button type="button" class="side-item" onclick="toggleSidebar(false); openHomeModal();"><span class="ico">🏠</span><span id="navHome">আমার বাড়ির ডিজাইন</span></button>
+      <button type="button" class="side-item" onclick="toggleSidebar(false); openDiaryModal();"><span class="ico">📖</span><span id="navDiary">পরিবার ও সম্পর্কের ডায়েরি</span></button>
+      <button type="button" class="side-item" onclick="toggleSidebar(false); openHistoryModal();"><span class="ico">🛍️</span><span id="navHistory">বাজার ও গিফটের তালিকা</span></button>
+    </div>
+    <div class="side-section-label"><span id="navChars">তোমার চরিত্রগুলো</span><span id="charCount">0</span></div>
+    <div class="char-list" id="charList"></div>
+    <div class="sidebar-footer">
+      <div class="user-chip">
+        <div class="user-avatar" id="userAvatarLetter">অ</div>
+        <div>
+          <div style="font-size:14px; font-weight:600;" id="sideUserName">অনিক</div>
+          <div style="font-size:11px; color:var(--muted);" id="sideUserMeta">Jibon AI রেডি</div>
+        </div>
+      </div>
+      <button type="button" class="icon-btn" onclick="toggleSidebar(false); openSettingsModal();">⚙️</button>
+    </div>
+  </aside>
+
+  <div class="modal-bg" id="plusModal" onclick="closeOnBg(event, 'plusModal')">
+    <div class="sheet">
+      <div class="sheet-head"><div class="sheet-title">বাস্তব দুনিয়ার অ্যাকশন (+)</div><button type="button" class="icon-btn" onclick="closeModal('plusModal')">✕</button></div>
+      <div class="wallet-banner"><span>👛 ব্যালেন্স: <b id="plusWallet">₹15,000</b></span><button type="button" class="secondary-btn" style="padding:5px 10px; font-size:12px;" onclick="addFakeMoney(5000)">+₹5000 যোগ</button></div>
+      <div class="cat-grid" id="catGrid"></div>
+      <div id="catDetailBox"></div>
+    </div>
+  </div>
+
+  <div class="modal-bg center" id="newCharModal" onclick="closeOnBg(event, 'newCharModal')">
+    <div class="sheet">
+      <div class="sheet-head"><div class="sheet-title">নতুন বাস্তব চরিত্র তৈরি করো</div><button type="button" class="icon-btn" onclick="closeModal('newCharModal')">✕</button></div>
+      <div class="field"><label>লিঙ্গ</label><select id="ncGender"><option value="মেয়ে">মেয়ে</option><option value="ছেলে">ছেলে</option></select></div>
+      <div class="field"><label>বয়স (১৮–৫৫)</label><input type="number" id="ncAge" value="21" min="18" max="55" /></div>
+      <div class="field"><label>ধর্ম</label><select id="ncReligion"><option value="যেকোনো">যেকোনো (AI নিজে বাছবে)</option><option value="হিন্দু">হিন্দু</option><option value="মুসলিম">মুসলিম</option><option value="খ্রিস্টান">খ্রিস্টান</option><option value="বৌদ্ধ">বৌদ্ধ</option></select></div>
+      <div class="field"><label>দেশ / অঞ্চল</label><select id="ncCountry"><option value="ভারত (পশ্চিমবঙ্গ)">ভারত (পশ্চিমবঙ্গ)</option><option value="বাংলাদেশ">বাংলাদেশ</option><option value="ভারত (অন্যান্য রাজ্য)">ভারত (অন্যান্য রাজ্য)</option><option value="যেকোনো দেশ">যেকোনো দেশ</option></select></div>
+      <div class="field"><label>স্বভাব</label><select id="ncVibe"><option value="একদম বাস্তবসম্মত ও নিজস্ব মতামতসম্পন্ন">বাস্তবসম্মত ও নিজস্ব মতামতসম্পন্ন</option><option value="একটু লাজুক, মিষ্টি ও আবেগপ্রবণ">লাজুক, মিষ্টি ও আবেগপ্রবণ</option><option value="একটু রাগী, অভিমানী ও জেদি">রাগী, অভিমানী ও জেদি</option><option value="খুব স্মার্ট, ব্যস্ত ও স্বাধীনচেতা">স্মার্ট, ব্যস্ত ও স্বাধীনচেতা</option></select></div>
+      <button type="button" class="primary-btn" id="createCharBtn" style="width:100%; margin-top:6px;" onclick="createNewCharacter()">✨ চরিত্র নিয়ে এসো</button>
+    </div>
+  </div>
+
+  <div class="modal-bg center" id="diaryModal" onclick="closeOnBg(event, 'diaryModal')"><div class="sheet"><div class="sheet-head"><div class="sheet-title">পরিবার ও সম্পর্কের ডায়েরি</div><button type="button" class="icon-btn" onclick="closeModal('diaryModal')">✕</button></div><div id="diaryContent"></div></div></div>
+  <div class="modal-bg center" id="walletModal" onclick="closeOnBg(event, 'walletModal')"><div class="sheet"><div class="sheet-head"><div class="sheet-title">👛 ভার্চুয়াল ওয়ালেট</div><button type="button" class="icon-btn" onclick="closeModal('walletModal')">✕</button></div><div class="info-box" style="text-align:center;"><div style="font-size:12px; color:var(--muted);">বর্তমান নকল ব্যালেন্স</div><div style="font-size:30px; font-weight:700; margin:6px 0;" id="walletBig">₹15,000</div></div><div style="display:flex; gap:8px;"><button type="button" class="primary-btn" style="flex:1;" onclick="addFakeMoney(5000)">+ ₹5,000</button><button type="button" class="secondary-btn" style="flex:1;" onclick="addFakeMoney(20000)">+ ₹20,000</button></div></div></div>
+  <div class="modal-bg center" id="homeModal" onclick="closeOnBg(event, 'homeModal')"><div class="sheet"><div class="sheet-head"><div class="sheet-title">🏠 আমার বাড়ির ডিজাইন</div><button type="button" class="icon-btn" onclick="closeModal('homeModal')">✕</button></div><div class="field"><label>তোমার বাড়ির বিবরণ</label><textarea id="homeDesignInput" placeholder="দোতলা বাড়ি, ঘর, দেয়ালের রং, বাগান..."></textarea></div><button type="button" class="primary-btn" style="width:100%;" onclick="saveHomeDesign()">ডিজাইন সেভ করো</button></div></div>
+  <div class="modal-bg center" id="historyModal" onclick="closeOnBg(event, 'historyModal')"><div class="sheet"><div class="sheet-head"><div class="sheet-title">🛍️ বাজার ও গিফটের তালিকা</div><button type="button" class="icon-btn" onclick="closeModal('historyModal')">✕</button></div><div id="historyContent"></div></div></div>
+
+  <div class="settings-page" id="settingsModal">
+    <div class="settings-topbar">
+      <button type="button" class="icon-btn" onclick="closeModal('settingsModal')">←</button>
+      <span class="settings-heading" id="settingsHeading">Settings</span>
+      <span style="width:38px;"></span>
+    </div>
+    <div class="settings-body">
+      <div class="set-group-label" id="setGrpAccount">অ্যাকাউন্ট</div>
+      <div class="set-card" id="profileInfoBox"></div>
+
+      <div class="set-group-label" id="setGrpLangDisplay">ভাষা ও ডিসপ্লে</div>
+      <div class="set-card">
+        <div class="set-row">
+          <div class="field" style="margin-bottom:0;">
+            <label id="lblAppLang">অ্যাপের ভাষা (Language)</label>
+            <select id="settingLangSelect" onchange="setAppLanguage(this.value)">
+              <option value="bn">বাংলা</option>
+              <option value="en">English</option>
+              <option value="hi">हिन्दी</option>
+            </select>
+          </div>
+        </div>
+        <div class="set-toggle-row">
+          <span id="lblDarkMode">🌙 ডার্ক মোড (Dark Mode)</span>
+          <label class="switch"><input type="checkbox" id="setDarkModeToggle" onchange="updateUiPrefs()" /><span class="slider"></span></label>
+        </div>
+        <div class="set-row">
+          <div class="field" style="margin-bottom:0;">
+            <label id="lblFontSize">🔤 লেখার সাইজ (Font Size)</label>
+            <select id="setFontSizeSelect" onchange="updateUiPrefs()">
+              <option value="small" id="optFontSmall">ছোট (Small)</option>
+              <option value="medium" id="optFontMedium" selected>মাঝারি (Medium)</option>
+              <option value="large" id="optFontLarge">বড় (Large)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="set-group-label" id="setGrpNotif">নোটিফিকেশন ও সাউন্ড</div>
+      <div class="set-card">
+        <div class="set-toggle-row">
+          <span id="lblSound">🔊 মেসেজ সাউন্ড</span>
+          <label class="switch"><input type="checkbox" id="setSoundToggle" checked onchange="updateUiPrefs()" /><span class="slider"></span></label>
+        </div>
+        <div class="set-toggle-row">
+          <span id="lblVibrate">📳 ভাইব্রেশন</span>
+          <label class="switch"><input type="checkbox" id="setVibrateToggle" checked onchange="updateUiPrefs()" /><span class="slider"></span></label>
+        </div>
+        <div class="set-toggle-row">
+          <span id="lblAutoMsg">🔔 অটো-মেসেজ নোটিফিকেশন</span>
+          <label class="switch"><input type="checkbox" id="setAutoMsgToggle" checked onchange="updateUiPrefs()" /><span class="slider"></span></label>
+        </div>
+      </div>
+
+      <div style="display:none;">
+        <input type="password" id="apiKeyInput" />
+        <select id="modelSelect">
+          <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
+          <option value="gemini-3.8-flash">gemini-3.8-flash</option>
+        </select>
+      </div>
+
+      <div class="set-group-label" id="setGrpPrivacy">ডেটা ও প্রাইভেসি</div>
+      <div class="set-card">
+        <button type="button" class="set-action-row" onclick="closeModal('settingsModal'); handleLogout();"><span id="lblLogout">🚪 লগ আউট করো</span><span class="chev">›</span></button>
+        <button type="button" class="set-action-row" onclick="resetAllData()"><span id="lblResetChat">🧹 সব চ্যাট মুছে ফেলো</span><span class="chev">›</span></button>
+        <button type="button" class="set-action-row danger" onclick="deleteAccount()"><span id="lblDeleteAcc">🗑️ প্রোফাইল ডিলিট করো</span><span class="chev">›</span></button>
+      </div>
+
+      <div class="set-group-label" id="setGrpAbout">অ্যাপ সম্পর্কে (About)</div>
+      <div class="set-card">
+        <div class="set-row" style="font-size:13px; color:var(--muted); line-height:1.5;">
+          <b style="color:var(--text);" id="lblAboutTitle">✨ Jibon AI — ভার্সন 1.0</b><br>
+          <span id="lblAboutDesc">এটি একটি ভার্চুয়াল বিনোদনমূলক চ্যাট অ্যাপ। এখানকার সকল চরিত্র ও কথোপকথন কাল্পনিক।</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <script src="part1.js?v=2"></script>
+  <script src="part2.js?v=2"></script>
+  <script>
+    const UI_PREFS_KEY = "jibon_ui_prefs";
+    const SETTINGS_I18N = {
+      bn: {
+        settingsHeading: "সেটিংস",
+        setGrpAccount: "অ্যাকাউন্ট",
+        setGrpLangDisplay: "ভাষা ও ডিসপ্লে",
+        lblAppLang: "অ্যাপের ভাষা (Language)",
+        lblDarkMode: "🌙 ডার্ক মোড (Dark Mode)",
+        lblFontSize: "🔤 লেখার সাইজ (Font Size)",
+        optFontSmall: "ছোট (Small)",
+        optFontMedium: "মাঝারি (Medium)",
+        optFontLarge: "বড় (Large)",
+        setGrpNotif: "নোটিফিকেশন ও সাউন্ড",
+        lblSound: "🔊 মেসেজ সাউন্ড",
+        lblVibrate: "📳 ভাইব্রেশন",
+        lblAutoMsg: "🔔 অটো-মেসেজ নোটিফিকেশন",
+        setGrpPrivacy: "ডেটা ও প্রাইভেসি",
+        lblLogout: "🚪 লগ আউট করো",
+        lblResetChat: "🧹 সব চ্যাট মুছে ফেলো",
+        lblDeleteAcc: "🗑️ প্রোফাইল ডিলিট করো",
+        setGrpAbout: "অ্যাপ সম্পর্কে (About)",
+        lblAboutTitle: "✨ Jibon AI — ভার্সন 1.0",
+        lblAboutDesc: "এটি একটি ভার্চুয়াল বিনোদনমূলক চ্যাট অ্যাপ। এখানকার সকল চরিত্র ও কথোপকথন কাল্পনিক।"
+      },
+      en: {
+        settingsHeading: "Settings",
+        setGrpAccount: "Account",
+        setGrpLangDisplay: "Language & Display",
+        lblAppLang: "App Language",
+        lblDarkMode: "🌙 Dark Mode",
+        lblFontSize: "🔤 Font Size",
+        optFontSmall: "Small",
+        optFontMedium: "Medium",
+        optFontLarge: "Large",
+        setGrpNotif: "Notifications & Sound",
+        lblSound: "🔊 Message Sound",
+        lblVibrate: "📳 Vibration",
+        lblAutoMsg: "🔔 Auto-Message Notification",
+        setGrpPrivacy: "Data & Privacy",
+        lblLogout: "🚪 Log Out",
+        lblResetChat: "🧹 Clear All Chats",
+        lblDeleteAcc: "🗑️ Delete Profile",
+        setGrpAbout: "About App",
+        lblAboutTitle: "✨ Jibon AI — Version 1.0",
+        lblAboutDesc: "This is a virtual entertainment chat app. All characters and conversations are fictional."
+      },
+      hi: {
+        settingsHeading: "सेटिंग्स",
+        setGrpAccount: "अकाउंट",
+        setGrpLangDisplay: "भाषा और डिस्प्ले",
+        lblAppLang: "ऐप की भाषा (Language)",
+        lblDarkMode: "🌙 डार्क मोड (Dark Mode)",
+        lblFontSize: "🔤 फ़ॉन्ट साइज (Font Size)",
+        optFontSmall: "छोटा (Small)",
+        optFontMedium: "मध्यम (Medium)",
+        optFontLarge: "बड़ा (Lar
